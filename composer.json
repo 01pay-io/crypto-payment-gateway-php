@@ -1,0 +1,8 @@
+{
+  "name": "01pay/sdk",
+  "description": "01Pay crypto payments API client: checkouts, H2H invoices, payouts, webhook verification.",
+  "type": "library",
+  "license": "MIT",
+  "require": { "php": ">=7.4", "ext-curl": "*", "ext-json": "*" },
+  "autoload": { "files": ["src/OnePay.php"] }
+}
