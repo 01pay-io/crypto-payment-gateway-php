@@ -23,7 +23,7 @@ final class OnePayException extends \RuntimeException
 
 final class Client
 {
-    const VERSION = '1.0.0';
+    const VERSION = '1.0.1';
     const MAX_BYTES = 1048576;
 
     /** @var string */ private $key;
@@ -54,7 +54,7 @@ final class Client
     public function createCheckout(array $p): array
     {
         return $this->call('POST', '/v1/checkouts', self::clean([
-            'order_id' => (string)$p['order_id'], 'amount_usd' => (float)$p['amount_usd'],
+            'order_id' => (string)$p['order_id'], 'amount_usd' => number_format((float)$p['amount_usd'], 2, '.', ''),
             'description' => $p['description'] ?? null, 'coins' => $p['coins'] ?? null,
             'success_url' => $p['success_url'] ?? null, 'cancel_url' => $p['cancel_url'] ?? null, 'callback_url' => $p['callback_url'] ?? null,
         ]));
@@ -70,7 +70,7 @@ final class Client
     public function createInvoice(array $p): array
     {
         return $this->call('POST', '/v1/invoices', self::clean([
-            'order_id' => (string)$p['order_id'], 'amount_usd' => (float)$p['amount_usd'], 'network' => (string)$p['network'], 'coin' => (string)$p['coin'],
+            'order_id' => (string)$p['order_id'], 'amount_usd' => number_format((float)$p['amount_usd'], 2, '.', ''), 'network' => (string)$p['network'], 'coin' => (string)$p['coin'],
             'description' => $p['description'] ?? null, 'success_url' => $p['success_url'] ?? null, 'callback_url' => $p['callback_url'] ?? null,
         ]));
     }
@@ -158,7 +158,7 @@ final class Client
                 return strlen($chunk);
             },
         ]);
-        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_SLASHES));
+        if ($body !== null) curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($body, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE));
         $ok = curl_exec($ch);
         $status = (int)curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
         $err = curl_error($ch);
