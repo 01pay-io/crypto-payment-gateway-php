@@ -49,12 +49,20 @@ final class Client
 
     /* ── coins ── */
     public function coins(): array { return $this->call('GET', '/v1/coins')['items']; }
+    /** The currencies a price may be in now, and the dollars for one unit of each. */
+    public function currencies(): array { return $this->call('GET', '/v1/currencies')['items']; }
+    /** Dollars (amount_usd), or a price in another currency (price_amount and price_currency): one of the two. */
+    private static function price(array $p): array
+    {
+        if (!isset($p['price_amount']) && !isset($p['price_currency'])) return ['amount_usd' => number_format((float)$p['amount_usd'], 2, '.', '')];
+        if (isset($p['amount_usd']) || !is_numeric($p['price_amount'] ?? null) || empty($p['price_currency'])) throw new OnePayException('Send amount_usd, or price_amount with price_currency.');
+        return ['price_amount' => (float)$p['price_amount'], 'price_currency' => strtoupper(trim((string)$p['price_currency']))];
+    }
 
     /* ── hosted checkout: send the buyer to pay_url ── */
     public function createCheckout(array $p): array
     {
-        return $this->call('POST', '/v1/checkouts', self::clean([
-            'order_id' => (string)$p['order_id'], 'amount_usd' => number_format((float)$p['amount_usd'], 2, '.', ''),
+        return $this->call('POST', '/v1/checkouts', self::clean(['order_id' => (string)$p['order_id']] + self::price($p) + [
             'description' => $p['description'] ?? null, 'coins' => $p['coins'] ?? null,
             'success_url' => $p['success_url'] ?? null, 'cancel_url' => $p['cancel_url'] ?? null, 'callback_url' => $p['callback_url'] ?? null,
         ]));
@@ -69,8 +77,8 @@ final class Client
     /* ── invoices (H2H with the coin chosen up front) ── */
     public function createInvoice(array $p): array
     {
-        return $this->call('POST', '/v1/invoices', self::clean([
-            'order_id' => (string)$p['order_id'], 'amount_usd' => number_format((float)$p['amount_usd'], 2, '.', ''), 'network' => (string)$p['network'], 'coin' => (string)$p['coin'],
+        return $this->call('POST', '/v1/invoices', self::clean(['order_id' => (string)$p['order_id']] + self::price($p) + [
+            'network' => (string)$p['network'], 'coin' => (string)$p['coin'],
             'description' => $p['description'] ?? null, 'success_url' => $p['success_url'] ?? null, 'callback_url' => $p['callback_url'] ?? null,
         ]));
     }
